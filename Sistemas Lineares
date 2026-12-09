@@ -1,0 +1,158 @@
+-  O problema: Determinar simultaneamente os valores de variáveis ligadas por equações lineares (Af{x} = b), base para modelos de engenharia, análise estrutural, circuitos e ajuste de dados.A ideia central: Um sistema linear pode ter solução única (matriz $A$ inversível / determinante não nulo), infinitas soluções ou nenhuma solução (inconsistente). Conforme o tamanho e a estrutura da matriz, escolhemos métodos diretos (resolvem em um número finito de passos exatos na aritmética exata, como eliminação de Gauss e fatorações) ou iterativos (partem de um chute inicial e refinam até a tolerância).Ponto de atenção: Sistemas mal condicionados são muito sensíveis a pequenas perturbações nos dados de entrada ou arredondamentos numéricos.
+-  Resolução Parte 3:
+-  {
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {
+        "id": "DOkBHPrCKOPt"
+      },
+      "outputs": [],
+      "source": [
+        "import numpy as np\n",
+        "\n",
+        "def eliminacao_gauss(A, b):\n",
+        "    \"\"\"\n",
+        "    Resolve o sistema linear Ax = b usando o metodo de Eliminacao de Gauss\n",
+        "    sem pivoteamento e substituicao regressiva.\n",
+        "    \"\"\"\n",
+        "    # Converte A e b para arrays de ponto flutuante para evitar divisao inteira\n",
+        "    A = np.array(A, dtype=float)\n",
+        "    b = np.array(b, dtype=float)\n",
+        "    n = len(b)\n",
+        "\n",
+        "    # Construcao da Matriz Aumentada [A|b]\n",
+        "    Ab = np.hstack([A, b.reshape(-1, 1)])\n",
+        "\n",
+        "    print(\"--- MATRIZ AUMENTADA INICIAL ---\")\n",
+        "    print(np.round(Ab, 4))\n",
+        "    print()\n",
+        "\n",
+        "    # 1. ETAPA DE ELIMINAÇÃO (Triangularização)\n",
+        "    for k in range(n - 1):\n",
+        "        pivo = Ab[k, k]\n",
+        "\n",
+        "        # Verificacao de pivô nulo (necessita de pivoteamento se for zero)\n",
+        "        if np.isclose(pivo, 0.0):\n",
+        "            raise ValueError(f\"Pivô nulo ou muito próximo de zero encontrado na posição ({k},{k}).\")\n",
+        "\n",
+        "        for i in range(k + 1, n):\n",
+        "            fator = Ab[i, k] / pivo\n",
+        "            Ab[i, k:] = Ab[i, k:] - fator * Ab[k, k:]\n",
+        "\n",
+        "        print(f\"--- MATRIZ APÓS ELIMINAÇÃO NA COLUNA {k + 1} ---\")\n",
+        "        print(np.round(Ab, 4))\n",
+        "        print()\n",
+        "\n",
+        "    # 2. ETAPA DE SUBSTITUIÇÃO REGRESSIVA\n",
+        "    x = np.zeros(n)\n",
+        "    for i in range(n - 1, -1, -1):\n",
+        "        soma = np.dot(Ab[i, i + 1:n], x[i + 1:n])\n",
+        "        x[i] = (Ab[i, n] - soma) / Ab[i, i]\n",
+        "\n",
+        "    return x\n",
+        "\n",
+        "\n",
+        "# =====================================================================\n",
+        "# TESTE DO PROGRAMA COM O SISTEMA DO EXERCÍCIO 2\n",
+        "# Sistema:\n",
+        "#  2x +  y -  z =   8\n",
+        "# -3x -  y + 2z = -11\n",
+        "# -2x +  y + 2z =  -3\n",
+        "# =====================================================================\n",
+        "\n",
+        "A = np.array([\n",
+        "    [ 2.0,  1.0, -1.0],\n",
+        "    [-3.0, -1.0,  2.0],\n",
+        "    [-2.0,  1.0,  2.0]\n",
+        "])\n",
+        "\n",
+        "b = np.array([8.0, -11.0, -3.0])\n",
+        "\n",
+        "print(\"==================================================\")\n",
+        "print(\"  EXECUTANDO ALGORITMO PRÓPRIO (ELIMINAÇÃO DE GAUSS)\")\n",
+        "print(\"==================================================\")\n",
+        "x_gauss = eliminacao_gauss(A, b)\n",
+        "\n",
+        "print(\"==================================================\")\n",
+        "print(\"  VALIDAÇÃO COM NUMPY (numpy.linalg.solve)\")\n",
+        "print(\"==================================================\")\n",
+        "x_numpy = np.linalg.solve(A, b)\n",
+        "\n",
+        "print(\"\\n--- COMPARATIVO DOS RESULTADOS ---\")\n",
+        "print(f\"Solução obtida pelo algoritmo próprio : x = {x_gauss[0]:.4f}, y = {x_gauss[1]:.4f}, z = {x_gauss[2]:.4f}\")\n",
+        "print(f\"Solução obtida pelo NumPy (linalg.solve): x = {x_numpy[0]:.4f}, y = {x_numpy[1]:.4f}, z = {x_numpy[2]:.4f}\")\n",
+        "\n",
+        "# Verificação da diferença entre as soluções\n",
+        "diferenca = np.linalg.norm(x_gauss - x_numpy)\n",
+   
+        "print(f\"\\nDiferença absoluta entre os métodos: {diferenca:.2e}\")\n"
+      ]
+    }
+  ] 
+- Resolução Parte 4:
+-   {
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {
+        "id": "p3Xa93aXXDFV"
+      },
+      "outputs": [],
+      "source": [
+        "import numpy as np\n",
+        "\n",
+        "# Matriz dos coeficientes e vetor de termos independentes\n",
+        "A_termico = np.array([\n",
+        "    [ 4.0, -1.0,  0.0],\n",
+        "    [-1.0,  4.0, -1.0],\n",
+        "    [ 0.0, -1.0,  3.0]\n",
+        "])\n",
+        "\n",
+        "b_termico = np.array([15.0, 10.0, 10.0])\n",
+        "\n",
+        "# Resolução utilizando a função desenvolvida na Parte 3\n",
+        "T_calculado = eliminacao_gauss(A_termico, b_termico)\n",
+        "\n",
+        "# Resolução usando NumPy para validação\n",
+        "T_numpy = np.linalg.solve(A_termico, b_termico)\n",
+        "\n",
+        "print(\"--- RESULTADO DO BALANÇO TÉRMICO ---\")\n",
+        "print(f\"Temperatura T1: {T_calculado[0]:.2f} °C\")\n",
+        "print(f\"Temperatura T2: {T_calculado[1]:.2f} °C\")\n",
+        "print(f\"Temperatura T3: {T_calculado[2]:.2f} °C\")"
+      ]
+    }
+  ]
+}
+}
