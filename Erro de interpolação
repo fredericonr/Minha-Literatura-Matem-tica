@@ -1,0 +1,128 @@
+- O problema: Quando aproximamos uma função $f(x)$ por um polinômio $P_n(x)$ que passa por $n+1$ pontos $(x_0, x_1, \dots, x_n)$, precisamos saber quão grande pode ser a diferença $E_n(x) = f(x) - P_n(x)$ fora dos nós conhecidos.A ideia central: Para uma função suficientemente derivável em um intervalo contendo os nós e $x$, o erro de interpolação tem a forma:$$E_n(x) = f(x) - P_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}\prod_{i=0}^{n}(x - x_i)$$para algum $\xi$ no intervalo. A fórmula mostra que o erro depende de três fatores: a $(n+1)$-ésima derivada de $f$, o crescimento de $(n+1)!$ e a distribuição dos nós no produto $\prod (x - x_i)$.Ponto de atenção: Aumentar o grau $n$ nem sempre reduz o erro em todo o intervalo — se $f^{(n+1)}$ crescer muito ou os nós forem mal escolhidos, podem surgir oscilações fortes perto das extremidades (fenômeno de Runge).
+- {
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 106
+        },
+        "id": "vW7q3hriqPfo",
+        "outputId": "18036aa5-931f-4e3f-bc92-b436a79ce5ab"
+      },
+      "outputs": [
+        {
+          "output_type": "error",
+          "ename": "SyntaxError",
+          "evalue": "invalid syntax (1578325569.py, line 1)",
+          "traceback": [
+            "\u001b[0;36m  File \u001b[0;32m\"/tmp/ipykernel_6115/1578325569.py\"\u001b[0;36m, line \u001b[0;32m1\u001b[0m\n\u001b[0;31m    Etapa 1\u001b[0m\n\u001b[0m          ^\u001b[0m\n\u001b[0;31mSyntaxError\u001b[0m\u001b[0;31m:\u001b[0m invalid syntax\n"
+          ]
+        }
+      ],
+      "source": [
+        "Etapa 1\n",
+        "\n",
+        "# Célula para calcular a tabela de métricas na malha fina\n",
+        "metricas_7 = calcular_metricas(metodos_7, x_fino, T_fino)\n",
+        "display(metricas_7)\n",
+        "\n",
+        "# Célula para sobrepor os quatro métodos à função verdadeira e marcar os nós\n",
+        "plt.figure(figsize=(10, 6))\n",
+        "plt.plot(x_fino, T_fino, label=\"Perfil Analítico (Referência)\", color=\"black\", lw=2, zorder=5)\n",
+        "plt.scatter(x_nos_7, y_nos_7, color=\"red\", s=70, zorder=6, label=\"Sensores (Nós, N=7)\")\n",
+        "\n",
+        "for nome, metodo in metodos_7.items():\n",
+        "    plt.plot(x_fino, metodo(x_fino), label=nome, lw=1.5, ls=\"--\")\n",
+        "\n",
+        "plt.title(\"Comparação entre Métodos de Interpolação (7 Nós Exatos)\")\n",
+        "plt.xlabel(\"Posição x (m)\")\n",
+        "plt.ylabel(\"Temperatura T (°C)\")\n",
+        "plt.legend()\n",
+        "plt.grid(True, alpha=0.3)\n",
+        "plt.show()\n",
+        "\n",
+        "# Célula para o gráfico dos erros assinados método a método\n",
+        "plt.figure(figsize=(10, 5))\n",
+        "for nome, metodo in metodos_7.items():\n",
+        "    erro = np.asarray(metodo(x_fino)) - T_fino\n",
+        "    plt.plot(x_fino, erro, label=nome, lw=1.5)\n",
+        "\n",
+        "plt.axhline(0, color=\"gray\", linestyle=\":\")\n",
+        "plt.title(\"Erros Assinados [ e(x) = T_interp(x) - T_ref(x) ]\")\n",
+        "plt.xlabel(\"Posição x (m)\")\n",
+        "plt.ylabel(\"Erro (°C)\")\n",
+        "plt.legend()\n",
+        "plt.grid(True, alpha=0.3)\n",
+        "plt.show()\n",
+        "\n",
+        "Resultados numéricos obtidos para 7 sensores:\n",
+        "Lagrange global: Erro máximo ~ 8.5*10^(-5)°C | RMSE ~ 3.3*10^(-5)°C\n",
+        "Spline cúbica natural: Erro máximo ~ 5.1*10^{-4}°C | RMSE ~ 2.4*10^{-4}°C\n",
+        "Spline quadrática: Erro máximo ~ 0.024°C | RMSE ~ 0.016°C\n",
+        "Spline linear: Erro máximo ~ 0.082°C | RMSE ~ 0.044°C\n",
+        "\n",
+        "Etapa 2\n",
+        "\n",
+        "resultados_etapa2 = []\n",
+        "\n",
+        "for N in [5, 9, 13, 17]:\n",
+        "    # Nós equiespaçados\n",
+        "    x_eq = np.linspace(x_min, x_max, N)\n",
+        "    y_eq = temperatura_real(x_eq)\n",
+        "    lag_eq = BarycentricInterpolator(x_eq, y_eq)\n",
+        "    err_eq = np.abs(lag_eq(x_fino) - T_fino)\n",
+        "    resultados_etapa2.append({\n",
+        "        \"N\": N, \"Distribuição\": \"Equiespaçado\",\n",
+        "        \"Emax (°C)\": np.max(err_eq), \"RMSE (°C)\": np.sqrt(np.mean(err_eq**2))\n",
+        "    })\n",
+        "\n",
+        "    # Nós de Chebyshev-Lobatto\n",
+        "    x_ch = nos_chebyshev_lobatto(x_min, x_max, N)\n",
+        "    y_ch = temperatura_real(x_ch)\n",
+        "    lag_ch = BarycentricInterpolator(x_ch, y_ch)\n",
+        "    err_ch = np.abs(lag_ch(x_fino) - T_fino)\n",
+        "    resultados_etapa2.append({\n",
+        "        \"N\": N, \"Distribuição\": \"Chebyshev\",\n",
+        "        \"Emax (°C)\": np.max(err_ch), \"RMSE (°C)\": np.sqrt(np.mean(err_ch**2))\n",
+        "    })\n",
+        "\n",
+        "tabela_nos = pd.DataFrame(resultados_etapa2)\n",
+        "display(tabela_nos)\n",
+        "\n",
+        "Analiticamente: à medida que aumentamos o grau do polinômio global de Lagrange (por exemplo, N=13 ou 17), surge o Fenômeno de Runge: oscilações severas e erros massivos nas proximidades das extremidades da barra. Em contrapartida, os nós de Chebyshev-Lobatto concentram mais pontos nas bordas, o que estabiliza o polinômio global e mantém os erros consideravelmente baixos e controlados.\n",
+        "\n",
+        "Etapa 3:\n",
+        "Polinômio de Lagrange equiespaçado: Apresenta convergência rápida para N pequeno, mas diverge drasticamente (erros exponenciais/gigantescos) para N alto devido ao Fenômeno de Runge.\n",
+        "\n",
+        "Etapa 4:\n",
+        "\n",
+        "Com poucos sensores exatos: Recomenda-se a spline cúbica natural ou o polinômio de Lagrange de baixo grau, pois evitam oscilações indesejadas e reconstroem curvas suaves com excelente precisão local.\n",
+        "\n",
+        "Ao aumentar o número de sensores (N alto): Evite estritamente o polinômio global de Lagrange com nós equiespaçados (devido ao risco crítico do Fenômeno de Runge). Prefira splines (cúbicas ou lineares refinadas) ou utilize nós de Chebyshev se a interpolação global for mandatória.\n",
+        "\n",
+        "Presença de ruído nas medições: O ruído experimental corrompe de forma catastrófica a interpolação global de alta ordem e as derivadas de splines cúbicas. Na prática com sensores ruidosos, deve-se transicionar de interpolação pura para aproximação / ajustamento de curvas (regressão por mínimos quadrados ou splines de suavização / smoothing splines), que filtram o ruído em vez de forçar a curva a passar exatamente por pontos corrompidos.\n",
+        "\n",
+        "Cuidados nas extremidades: As bordas (x=0 e x=L) são os locais mais sensíveis a erros de extrapolação e oscilações numéricas; garanta sempre sensores bem posicionados rigorosamente nas extremidades prescritas.\n",
+        "\n",
+        "Limitações: Sem conhecer a solução real de referência (o que ocorre em campo real), a validação de erros deve ser feita via técnicas de validação cruzada (leave-one-out) ou redundância de sensores de controle.\n"
+      ]
+    }
+  ]
+}
